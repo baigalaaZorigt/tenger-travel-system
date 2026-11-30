@@ -52,6 +52,20 @@ if not SUPABASE_URL.startswith("https://"):
     raise SystemExit("SUPABASE_URL нь https:// гэж эхлэх ёстой.")
 
 
+# Платформ (Render гэх мэт) PORT-ыг өгдөг. Тэр үед хүсэлт платформын proxy-оор дамжиж ирнэ.
+BEHIND_PROXY = "PORT" in os.environ
+
+
+def client_ip(handler):
+    """Зочны жинхэнэ IP хаяг. Platform дээр бүх хүсэлт proxy-ийн нэг IP-аас ирэх тул
+    proxy-ийн нэмдэг X-Forwarded-For толгойн эхний хаягийг авна."""
+    if BEHIND_PROXY:
+        forwarded = handler.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+        if forwarded:
+            return forwarded
+    return handler.client_address[0]
+
+
 def open_https(request, timeout):
     """Гадны сервис рүү ЗӨВХӨН https:// хаягаар хүсэлт илгээнэ.
     file:// гэх мэт аюултай хаягийг хориглоно (bandit B310)."""

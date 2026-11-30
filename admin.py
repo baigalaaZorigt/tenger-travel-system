@@ -10,7 +10,7 @@ import urllib.error
 from http.cookies import SimpleCookie
 from urllib.parse import parse_qs, quote, urlsplit
 
-from config import supabase
+from config import client_ip, supabase
 from passwords import DUMMY_HASH, verify_password
 
 COOKIE = "tt_admin"
@@ -275,7 +275,7 @@ def handle(handler, method):
     parts = urlsplit(handler.path)
     path = parts.path.rstrip("/") or "/"
     query = {k: v[0] for k, v in parse_qs(parts.query).items()}
-    ip = handler.client_address[0]
+    ip = client_ip(handler)
 
     # Нэвтрэх хуудас: нэвтрээгүй хүнд нээлттэй цорын ганц хуудас
     if path == "/admin/login":

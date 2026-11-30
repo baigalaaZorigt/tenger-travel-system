@@ -14,14 +14,14 @@ from urllib.parse import parse_qs
 import admin
 import ai_assistant
 import speech
-from config import BASE_DIR, CHIMEGE_TOKEN, OPENAI_API_KEY as OPENAI_KEY, supabase  # 1. .env-ээс тохиргоо уншина
+from config import BASE_DIR, BEHIND_PROXY, CHIMEGE_TOKEN, OPENAI_API_KEY as OPENAI_KEY, client_ip, supabase  # 1. .env-ээс тохиргоо уншина
 
 PUBLIC_DIR = BASE_DIR / "public"
 # Өөрийн компьютер дээр: http://localhost:3000
 # Интернетийн сервер дээр: платформ PORT-ыг өөрөө өгнө, тэгээд гаднаас хандах боломжтой болгоно
 PORT = int(os.environ.get("PORT", 3000))
-# Сервер дээр гаднаас хандах ёстой тул "" (бүх сүлжээ), өөрийн компьютер дээр зөвхөн localhost
-HOST = "" if "PORT" in os.environ else "127.0.0.1"
+# Сервер дээр гаднаас хандах ёстой тул 0.0.0.0 (бүх хаяг), өөрийн компьютер дээр зөвхөн localhost
+HOST = "0.0.0.0" if BEHIND_PROXY else "127.0.0.1"
 
 
 # 2. Supabase-ээс аяллын жагсаалт авах (түлхүүр зөвхөн сервер дээр үлдэнэ)
@@ -194,7 +194,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.close_connection = True  # Хэт том биеийг уншихгүйгээр холболтыг хаана
             return self.send_json({"error": "Бичлэг хэт урт байна. Богино асуулт хэлээд дахин оролдоно уу."}, 413)
         audio = self.rfile.read(size)
-        if too_many(VOICE_LOG, self.client_address[0]):
+        if too_many(VOICE_LOG, client_ip(self)):
             return self.send_json({"error": "Та богино хугацаанд олон бичлэг илгээлээ. Хэдэн минутын дараа дахин оролдоорой."}, 429)
         try:
             return self.send_json({"text": speech.transcribe(audio, CHIMEGE_TOKEN)})
@@ -237,7 +237,7 @@ class Handler(SimpleHTTPRequestHandler):
         form = parse_qs(self.rfile.read(content_length(self, 100_000)).decode("utf-8", "replace"))
         history = read_history(form.get("history", [""])[0])
         question = form.get("question", [""])[0].strip()[:ai_assistant.MAX_QUESTION]
-        if question and too_many_questions(self.client_address[0]):
+        if question and too_many_questions(client_ip(self)):
             history.append({"role": "user", "text": question, "sources": []})
             history.append({"role": "assistant", "sources": [],
                             "text": "Та богино хугацаанд олон асуулт илгээлээ. Хэдэн минутын дараа дахин асуугаарай."})
@@ -248,5 +248,5 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"Сайт ажиллаж байна: http://localhost:{PORT}  (зогсоох: Ctrl+C)")
+    print(f"Сайт ажиллаж байна: http://{HOST}:{PORT}  (зогсоох: Ctrl+C)")
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
