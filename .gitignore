@@ -1,0 +1,31 @@
+# Нууц файлуудыг интернет (GitHub гэх мэт) рүү хуулахгүй
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+.claude/settings.local.json
+
+# Python-ий түр файлууд
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Бүртгэл (log) ба түр файлууд
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# Програм, үйлдлийн системийн хэрэггүй файлууд
+node_modules/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
